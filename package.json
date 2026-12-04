@@ -1,6 +1,6 @@
 {
   "name": "@webship.co/workspace-suitecrm",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "SuiteCRM for Webship Workspace: the builder (`cmd-suitecrm-project.sh`, a site of the open-source CRM on the Workspace's php stack, from SuiteCRM's release archive at the release it pins, installed with SuiteCRM's own installer), its tool (`cmd-tools-suitecrm-cli.sh`), the default security groups, roles, users and sample cases, the cases of a SuiteCRM site as work items of the Workspace's trackers through SuiteCRM's REST API (V8, OAuth2 client credentials), and its AI agents, skills, commands and prompts.",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",

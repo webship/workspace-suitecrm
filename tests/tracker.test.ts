@@ -18,6 +18,7 @@ function site() {
   const cases: Record<string, any> = {
     '2': res('Case', 'c2', { name: 'Exported reports have no date', case_number: '2', status: 'Open_New', state: 'Open', assigned_user_name: '', assigned_user_id: '', account_name: 'Webship Customer', account_id: 'a1', description: 'The CSV export has no date column.', created_by: 'u-owner', created_by_name: 'Owner Test', contact_created_by_id: '', date_modified: '2026-12-04T10:00:00+00:00' }),
     '6': res('Case', 'c6', { name: 'A case of another account', case_number: '6', status: 'Open_Assigned', state: 'Open', assigned_user_name: 'Sales Test', account_name: 'Other', account_id: 'a2', created_by: 'u-owner', created_by_name: 'Owner Test' }),
+    '9': res('Case', 'c9', { name: 'Made by the administrator', case_number: '9', status: 'Open_New', state: 'Open', account_name: 'Webship Customer', account_id: 'a1', created_by: '1', created_by_name: 'Administrator', contact_created_by_id: '' }),
     '7': res('Case', 'c7', { name: 'Made through the portal', case_number: '7', status: 'Open_New', state: 'Open', account_name: 'Webship Customer', account_id: 'a1', created_by: '', created_by_name: '', contact_created_by_id: 'k1' }),
   };
   const users = [
@@ -42,6 +43,8 @@ function site() {
     if (p === 'module/Cases' && method === 'GET') {
       const n = params.get('filter[case_number][eq]');
       if (n) return [200, { data: cases[n] ? [cases[n]] : [] }];
+      // The assignees of the account's cases, which carry a user a person who is no administrator cannot list.
+      if (params.get('fields[Cases]') === 'assigned_user_id,assigned_user_name') return [200, { data: [res('Case', 'c8', { assigned_user_id: 'u-sales', assigned_user_name: 'Sales Test' })] }];
       return [200, { data: [cases['2']] }];
     }
     if (p === 'module' && method === 'POST') return [201, { data: res('Case', 'c20', { name: body.data.attributes.name }) }];
@@ -157,6 +160,7 @@ test('one case: its description, its author with its standing, and a pointer to 
   assert.deepStrictEqual(c.author, { name: 'Owner Test', association: 'owner' });
   assert.deepStrictEqual(c.comments, []);
   assert.strictEqual((await p.get(ACCOUNT, '7')).author!.association, 'outside', 'a case a contact made is outside');
+  assert.deepStrictEqual((await p.get(ACCOUNT, '9')).author, { name: 'Administrator', association: 'member' }, 'a user of the CRM this person cannot look up is a member');
   await assert.rejects(p.get(ACCOUNT, '6'), /#6 is not a case of Webship Customer/, 'a case of another account');
   await assert.rejects(p.get(ACCOUNT, '99'), /#99 is not a case this person can open/);
 });
@@ -173,7 +177,9 @@ test('the writes: an update through the case\'s update text, a status with its s
   assert.deepStrictEqual(last(sent).body.data.attributes, { assigned_user_id: 'u-viewer' }, 'by user name');
   assert.strictEqual((await p.assign(ACCOUNT, '2', 'me')).ok, true);
   assert.deepStrictEqual(last(sent).body.data.attributes, { assigned_user_id: 'u-dev' }, 'me is the person');
-  assert.match(String((await p.assign(ACCOUNT, '2', 'Nobody Known')).error), /is not a user of the site/);
+  assert.strictEqual((await p.assign(ACCOUNT, '2', 'Sales Test')).ok, true, 'a user the person cannot list, found among the assignees');
+  assert.deepStrictEqual(last(sent).body.data.attributes, { assigned_user_id: 'u-sales' });
+  assert.match(String((await p.assign(ACCOUNT, '2', 'Nobody Known')).error), /is not a user this person can find: SuiteCRM's API shows a user who is no administrator their own user only/);
   assert.strictEqual((await p.comment(ACCOUNT, '6', 'x')).ok, false, 'never a case of another account');
   const made = await p.create(ACCOUNT, { title: 'Webship test from the tracker', body: 'Made by the provider.' } as any);
   assert.deepStrictEqual(made, { ok: true, error: '', url: `${BASE}/#/cases/record/c20`, id: '20' });

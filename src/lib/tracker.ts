@@ -16,7 +16,8 @@
  * ("12"), the same on the whole site.
  *
  * Reads: the open cases of the account (state Open), mine (assigned to the person), assigned to someone, and a search
- * (the subject, or a number); one case: its description, status, assignee and account. SuiteCRM's API gives no case
+ * (the subject, or a number); one case: its description, status, assignee and account. SuiteCRM's API shows a user who
+ * is no administrator their own user only: someone else is found among the assignees of the account's cases. SuiteCRM's API gives no case
  * updates (their module is not one the API serves), so a case's thread is read on the site.
  *
  * Standing: an administrator of the site is an owner, another user a member; a case without a user of the CRM behind
@@ -182,6 +183,18 @@ export function suitecrmTracker(api: PluginApi): TrackerProvider {
     }
     throw new Error(`${who} is not a user of the site this person may assign to`);
   }
+  /**
+   * A user by name for a person who is no administrator: SuiteCRM's API shows such a person their own user only, so
+   * the name is looked for among the assignees of the account's cases, which carry both the name and the id.
+   */
+  async function assigneeNamed(scope: TrackerScope, who: string): Promise<{ id: string; name: string }> {
+    try { return await userNamed(who); } catch (_) { /* below */ }
+    const d = await rest('GET', `module/Cases?filter[account_id][eq]=${enc(await accountOf(scope))}&fields[Cases]=assigned_user_id,assigned_user_name&page[size]=100`);
+    const hit = ((d.data || []) as any[]).map((c) => c.attributes || {})
+      .find((a) => a.assigned_user_id && String(a.assigned_user_name || '').toLowerCase() === who.trim().toLowerCase());
+    if (hit) return { id: String(hit.assigned_user_id), name: String(hit.assigned_user_name) };
+    throw new Error(`${who} is not a user this person can find: SuiteCRM's API shows a user who is no administrator their own user only, and the assignees of the account's cases (assign to "me", or on the site)`);
+  }
 
   const failed = (e: unknown): WriteResult => ({ ok: false, error: String((e as Error).message || e) });
   const number = (id: string) => {
@@ -244,7 +257,7 @@ export function suitecrmTracker(api: PluginApi): TrackerProvider {
           filter += `&filter[assigned_user_id][eq]=${enc(p.id)}`;
         } else if (q.view === 'assigned') {
           if (!q.who) return [];
-          filter += `&filter[assigned_user_id][eq]=${enc((await userNamed(q.who)).id)}`;
+          filter += `&filter[assigned_user_id][eq]=${enc((await assigneeNamed(scope, q.who)).id)}`;
         }
       }
       const d = await rest('GET', `module/Cases?${filter}&${FIELDS}&sort=-case_number&page[size]=${limit}`);
@@ -259,7 +272,11 @@ export function suitecrmTracker(api: PluginApi): TrackerProvider {
         try {
           const u = await userNamed(String(a.created_by_name || ''));
           author = { name: u.name, association: u.admin ? 'owner' : 'member' };
-        } catch (_) { author = { name: String(a.created_by_name || 'unknown'), association: 'unknown' }; }
+        } catch (_) {
+          // A user of the CRM made it, one this person may not look up (SuiteCRM's API shows a user who is no
+          // administrator their own user only): inside, as a member.
+          author = { name: String(a.created_by_name || 'a user of the CRM'), association: 'member' };
+        }
       }
       const full: TrackerItemFull = {
         ...itemOf(c, base()),
@@ -296,7 +313,7 @@ export function suitecrmTracker(api: PluginApi): TrackerProvider {
     assign: async (scope, id, who) => {
       try {
         const c = await caseIn(scope, id);
-        await patch(String(c.id), { assigned_user_id: (await userNamed(who)).id });
+        await patch(String(c.id), { assigned_user_id: (await assigneeNamed(scope, who)).id });
         return { ok: true, error: '', url: urlOfId(c.id) };
       } catch (e) { return failed(e); }
     },

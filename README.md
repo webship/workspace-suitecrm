@@ -196,6 +196,9 @@ a site it did not build.
   (`Api/V8/Helper/ModuleAccessChecker.php`), and the case updates module (AOP_Case_Updates) is not one, so the same
   "Not Allowed" answers for everyone; the case's own threaded field comes back empty. The tracker shows a case's
   description, status, assignee and account, and says "read the case's thread on the site" with the case's link.
+- **It shows a user who is no administrator their own user only.** The Users module lists nobody else to such a person,
+  so "assigned to someone" and an assignee by name are found among the assignees of the account's cases, which carry
+  both the name and the id; a case's author the person cannot look up counts as a member (a user of the CRM made it).
 - **Writing an update works**: through the case's own `update_text` field, as SuiteCRM's case form posts one. The update
   shows the person as its author (not internal, so a contact of the case may read it on the portal).
 

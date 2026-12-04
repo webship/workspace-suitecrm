@@ -290,6 +290,23 @@ test('the site script: SuiteCRM\'s own legacy application, its input on stdin, t
   assert.match(php('tidy'), / WHERE \(a\.case_id IS NULL OR a\.case_id = ''\) AND u\.user_name IN \(\$users\)"\);/, 'and only the default users\' updates whose case is empty (SuiteCRM unlinks them)');
   assert.match(php('tidy'), /say\('Removed ' \. count\(\$orphans\) \. ' update\(s\)/, 'saying how many');
   assert.match(SITE, /^const DEFAULT_USERS = array\('owner', 'developer', 'sales', 'viewer'\);$/m);
+  // The default users' saved Cases list filter: only that entry of their stored global preferences, written back as it
+  // was read. SuiteCRM's setPreference() for another user saves only what the session holds and would wipe the rest.
+  assert.match(php('tidy'), /unset\(\$ui\['cases-listview-current-filters'\]\);/, 'the saved Cases list filter goes');
+  assert.match(php('tidy'), /UPDATE user_preferences SET contents = .* WHERE id = /, 'written back to the stored row');
+  assert.match(php('tidy'), /say\("Reset the saved Cases list filter of \$reset default user\(s\)\."\);/, 'saying how many');
+  assert.doesNotMatch(SITE, /->setPreference\(|->savePreferencesToDB\(/, 'never SuiteCRM\'s setPreference() for another user');
+  assert.match(php('global_preferences_of'), /category = 'global' AND deleted = 0/);
+  assert.match(php('counts'), /'saved_list_filters' => count\(filtered_default_users\(\)\)/, 'counted, for CI\'s check');
+  // A copy of the rows first, 0600, in the project's .webship-suitecrm/ (the last tidy's only), and the rows back from
+  // it when an edit fails; the names of the users' preferences for CI to compare around a tidy (the 46 keys stay).
+  const t = php('tidy');
+  assert.ok(t.indexOf('preferences-before-tidy.json') > 0 && t.indexOf('preferences-before-tidy.json') < t.indexOf('UPDATE user_preferences SET contents = " . $db->quoted(base64_encode'), 'the copy before the edit');
+  assert.match(t, /\$old = umask\(077\);/);
+  assert.match(t, /chmod\(\$file, 0600\);/);
+  assert.match(t, /\$dir = dirname\(\$GLOBALS\['root'\]\) \. '\/\.webship-suitecrm';/, 'in the project, beside the code');
+  assert.match(t, /if \(!\$ok\) \{\n\s+foreach \(\$copy as \$id => \$contents\)/, 'restored from the copy when an edit fails');
+  assert.match(SITE, /'preference-keys' => 'preference_keys'/, 'the names of the preferences, read only, for CI');
   assert.match(php('sample'), /is there\./, 'once');
 });
 

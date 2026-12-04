@@ -18,7 +18,7 @@ parser.add_argument('-s', '--sample-content',
 parser.add_argument('-t', '--tidy',
                     action='store_true',
                     default=False,
-                    help='Remove for good what a test run that was stopped half way left: its cases, named "Webship test …", with their updates, and the updates of the default users whose case is empty (SuiteCRM keeps a deleted case\'s updates, unlinked). Only on a site this workspace built.')
+                    help='Remove for good what a test run that was stopped half way left: its cases, named "Webship test …", with their updates, and the updates of the default users whose case is empty (SuiteCRM keeps a deleted case\'s updates, unlinked), and the default users\' saved Cases list filter reset. Only on a site this workspace built.')
 parser.add_argument('-u', '--upgrade',
                     action='store_true',
                     default=False,

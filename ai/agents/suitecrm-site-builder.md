@@ -88,7 +88,8 @@ bash cmd-tools-suitecrm-cli.sh crm --disconnect developer        # and stops: th
 ```
 
 `--tidy` removes for good the cases named "Webship test …", with their updates, and the updates the default users
-wrote whose case is empty (SuiteCRM keeps a deleted case's updates, unlinked), and says how many. Nothing else is
+wrote whose case is empty (SuiteCRM keeps a deleted case's updates, unlinked), resets the default users' saved Cases
+list filter (SuiteCRM keeps a list's last filter for the user, on the site), and says how many. Nothing else is
 touched, and it works only on a site this workspace built.
 
 `--connect` makes the person's OAuth2 client on the site (client credentials, assigned to the person) and writes the

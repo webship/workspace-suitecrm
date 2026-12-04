@@ -1,0 +1,66 @@
+# Labels for core/config/plugin.suitecrm.settings.yml, merged into the Settings page.
+site:
+  label: Site of this workspace
+  info: 'The SuiteCRM site of this workspace the dashboard works, as <folder>/<project> (dev/crm). `bash cmd-tools-suitecrm-cli.sh <site> --connect <user name>` sets it. Empty for a site outside the workspace: then the address and a client you made there yourself.'
+url:
+  label: SuiteCRM address
+  info: 'The site''s address, for its REST API and the links to its cases: https://<name>.ddev.site. No trailing slash.'
+username:
+  label: Person
+  info: 'The user name the OAuth2 client acts for: "me" and "mine" in the tracker. A token of the client acts with that person''s full rights, so writes show the person as their author; deleting the client (--disconnect) cuts the access.'
+client_id:
+  label: OAuth2 client's id
+  info: 'The id of the client (client credentials). `--connect` writes it.'
+client_secret:
+  label: OAuth2 client's secret
+  info: 'Gets the client its tokens; SuiteCRM keeps only its hash. `--connect` writes it; a new --connect makes a new client. Never printed.'
+allow_writes:
+  label: Writes to SuiteCRM (cases)
+  info: 'Off: the AI works on a branch and nothing is written to the site. On: you may post an update on a case, change its status (New, Assigned, Pending Input, Closed, Rejected, Duplicate), assign it, and make a new one, each a click after a preview, each a line in actions.log, as the person the client acts for.'
+  options:
+    "false": "Off — nothing is written to SuiteCRM (default)"
+    "true": "On — each write is your click after a preview"
+max_agents:
+  label: Author sessions at once
+  info: 'How many AI sessions may work cases at the same time. Each is a whole session in a project.'
+  number: { min: 1, max: 8, step: 1 }
+default_scope:
+  label: Default account
+  info: 'The name of the account a workspace project works against when it remembers none, as Webship Customer. A filter only: the person''s security groups still decide which of its cases the client sees.'
+scopes:
+  label: Accounts the list may switch to
+  info: 'A list of account names. Empty is any account the person may see. Edit it in the Raw YAML tab.'
+work_in:
+  label: Where the AI works
+  info: 'A new branch in the project (a running site shows the change), or a git worktree outside the workspace folders (the project stays as it is).'
+  options:
+    branch: "A branch in the project (default)"
+    worktree: "A worktree outside the workspace folders"
+sandbox:
+  label: Sandbox for the author session
+  info: 'Required: Claude Code''s sandboxed Bash (no network, credentials denied), and no session without it. On Ubuntu 24.04 bubblewrap needs its AppArmor profile (see the tracker''s README). Off: your choice, said in the form.'
+  options:
+    required: "Required (default)"
+    "off": "Off — the session is not sandboxed"
+network_domains:
+  label: Domains the sandbox allows
+  info: 'The package registries the project needs (registry.npmjs.org, repo.packagist.org…). None by default. Edit it in the Raw YAML tab.'
+allow_web:
+  label: Web tools in the author session
+  info: 'WebFetch and WebSearch. Off by default: a link in a case is not opened.'
+  options:
+    "false": "Off (default)"
+    "true": "On"
+comments_from:
+  label: Updates the AI reads
+  info: 'SuiteCRM''s API gives no case updates, so the AI reads none from it: the case''s updates are read on the site. Kept for the tracker family.'
+  options:
+    members: "The updates of the CRM's users (default)"
+    all: "All entries"
+    none: "No entries"
+outsider_items:
+  label: Cases from outside
+  info: 'A case without a user of the CRM behind it (made by a contact through the portal or an email): anyone may have written it. Analyze: analyze only, unless you tick a confirmation that names its author. Refuse: analyze only.'
+  options:
+    analyze: "Analyze only, unless confirmed by name (default)"
+    refuse: "Analyze only"

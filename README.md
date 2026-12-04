@@ -158,8 +158,9 @@ bash cmd-tools-suitecrm-cli.sh crm --disconnect developer   # and no longer: the
 ```
 
 `--tidy` removes for good the cases named "Webship test …", with their updates, and the updates the default users
-wrote whose case is gone: SuiteCRM keeps the updates of a case deleted through the API, unlinked, and a suite deletes
-its cases that way after each scenario.
+wrote whose case is empty: SuiteCRM keeps the updates of a case deleted through the API, unlinked, and a suite deletes
+its cases that way after each scenario. It says how many it removed, never touches anyone else's update, and works
+only on a site this workspace built: asked for another one, or an address, it refuses and removes nothing.
 
 ## The cases as work items
 

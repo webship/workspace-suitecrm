@@ -583,6 +583,11 @@ function suitecrm_upgrade() {
 # --disconnect, --upgrade that was asked for; with none of them, what the site is, its counts and its cases.
 function suitecrm_cli_tool() {
   trim_project_name ;
+  # --tidy removes for good: only on a SuiteCRM site this workspace built, never at an address outside it.
+  if [ "${TIDY}" == 'yes' ] && { [[ "${PROJECT_NAME}" == *://* ]] || [[ "${PROJECT_NAME}" == */* ]] || ! suitecrm_is_project "${WORKSPACE_ROOT}/${doc_name}/${PROJECT_NAME}" ; } ; then
+    echo "--tidy works only on a SuiteCRM site this workspace built (a project of ${doc_name} this plugin made), never on a site outside it: ${PROJECT_NAME} is not one. Nothing was removed." ;
+    exit 1 ;
+  fi
   suitecrm_enter_project || exit 1 ;
 
   [ "$(suitecrm_probe)" = '200' ] || ddev start -y < /dev/null > /dev/null || exit 1 ;

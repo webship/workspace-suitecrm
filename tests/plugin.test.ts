@@ -287,7 +287,8 @@ test('the site script: SuiteCRM\'s own legacy application, its input on stdin, t
   assert.match(php('remove_client'), /DELETE FROM oauth2tokens WHERE client = /, 'a client goes with its tokens');
   assert.match(php('tidy'), /WHERE name LIKE '" \. q\(SITE_TEST_PREFIX\) \. "%'/, 'only the cases of a test run');
   assert.match(php('tidy'), /DELETE FROM aop_case_updates WHERE case_id = /, 'with their updates, for good');
-  assert.match(php('tidy'), /LEFT JOIN cases c ON c\.id = a\.case_id AND c\.deleted = 0" \. " WHERE c\.id IS NULL AND u\.user_name IN \(\$users\)"\);|WHERE c\.id IS NULL AND u\.user_name IN \(\$users\)/, 'and the default users\' updates whose case is gone (SuiteCRM unlinks them)');
+  assert.match(php('tidy'), / WHERE \(a\.case_id IS NULL OR a\.case_id = ''\) AND u\.user_name IN \(\$users\)"\);/, 'and only the default users\' updates whose case is empty (SuiteCRM unlinks them)');
+  assert.match(php('tidy'), /say\('Removed ' \. count\(\$orphans\) \. ' update\(s\)/, 'saying how many');
   assert.match(SITE, /^const DEFAULT_USERS = array\('owner', 'developer', 'sales', 'viewer'\);$/m);
   assert.match(php('sample'), /is there\./, 'once');
 });
@@ -334,4 +335,28 @@ test('the docs say container-based, name only what ships, say how the tracker si
   assert.match(flat, /LOGIN_THROTTLING_MAX_ATTEMPTS/, 'the login throttle');
   assert.match(flat, /not for sharing/, 'a backup holds the keys');
   assert.match(flat, /may still post an update/, 'the read-only role posts');
+});
+
+test('--tidy refuses a site this workspace did not build, an address outside it above all, before it touches anything', () => {
+  const dir = folder();
+  fs.mkdirSync(path.join(dir, 'dev', 'plain'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'dev', 'crm', '.ddev'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'dev', 'crm', '.ddev', 'config.suitecrm.yaml'), 'web_environment: []\n');
+  const run = (name: string) => bash([
+    `WORKSPACE_ROOT="${dir}" ; doc_name=dev ; PROJECT_NAME='${name}' ; TIDY=yes`,
+    'trim_project_name() { : ; }',
+    `suitecrm_site() { echo touched > "${dir}/touched" ; }`,
+    `suitecrm_enter_project() { echo entered > "${dir}/entered" ; return 1 ; }`,
+    '( suitecrm_cli_tool ) ; echo "tidy: $?"',
+  ].join('\n'), dir);
+  for (const name of ['https://crm.example.com', 'plain', '../crm', 'nothing-here']) {
+    const r = run(name);
+    assert.match(r.out, /--tidy works only on a SuiteCRM site this workspace built/, name);
+    assert.match(r.out, /Nothing was removed\./, name);
+    assert.match(r.out, /^tidy: 1$/m, name);
+    assert.ok(!fs.existsSync(path.join(dir, 'touched')) && !fs.existsSync(path.join(dir, 'entered')), `${name}: nothing touched`);
+  }
+  const ok = run('crm');
+  assert.doesNotMatch(ok.out, /--tidy works only/, 'a site of this workspace goes on');
+  assert.ok(fs.existsSync(path.join(dir, 'entered')), 'to the site');
 });

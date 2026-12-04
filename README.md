@@ -160,8 +160,13 @@ bash cmd-tools-suitecrm-cli.sh crm --disconnect developer   # and no longer: the
 
 `--tidy` removes for good the cases named "Webship test …", with their updates, and the updates the default users
 wrote whose case is empty: SuiteCRM keeps the updates of a case deleted through the API, unlinked, and a suite deletes
-its cases that way after each scenario. It says how many it removed, never touches anyone else's update, and works
-only on a site this workspace built: asked for another one, or an address, it refuses and removes nothing.
+its cases that way after each scenario. It also resets the default users' saved Cases list filter: SuiteCRM keeps a
+list's last filter for the user on the site, and a search left there shows the next person a filtered list. Of the
+users' preferences, the tidy touches only the saved Cases list filter: every other preference stays. Before it changes
+one, it keeps a copy of the stored rows in the project's `.webship-suitecrm/preferences-before-tidy.json` (only you can
+read it; the last tidy's only), and puts them back from it if a change fails. It says how many of each it removed or reset,
+never touches anyone else's update or preferences, and works only on a site this workspace built: asked for another
+one, or an address, it refuses and removes nothing.
 
 ## The cases as work items
 

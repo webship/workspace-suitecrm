@@ -129,8 +129,9 @@ Each logs in with its user name and the password of the workspace's other defaul
 
 **Failed logins.** SuiteCRM refuses a login after 5 failed logins of a user name from one address in 30 minutes, as
 shipped (`LOGIN_THROTTLING_MAX_ATTEMPTS`, `LOGIN_THROTTLING_IP_LOGIN_MAX_ATTEMPTS`, `LOGIN_THROTTLING_INTERVAL` in
-`suitecrm/.env`). It keeps the count in PHP's memory cache, so `cache:pool:clear` does not reset it; restarting the
-project does. The plugin leaves it as shipped.
+`suitecrm/.env`). It keeps the count in its `cache.rate_limiter` pool, in memory and in files, so the count outlives a
+restart of the project and ends when the 30 minutes pass. The plugin leaves it as shipped: the step pack's suite has one
+failed login, so more than 5 runs of it in 30 minutes against one site trip it.
 
 ### The sample content
 

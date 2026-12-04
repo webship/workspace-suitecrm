@@ -115,8 +115,8 @@ changes none, and may still post an update on them. A new record takes the group
 account (SuiteCRM's inheritance).
 
 SuiteCRM refuses a login after 5 failed logins of a user name from one address in 30 minutes
-(`LOGIN_THROTTLING_MAX_ATTEMPTS`, `LOGIN_THROTTLING_INTERVAL` in `suitecrm/.env`); the count is kept in PHP's memory
-cache, so restarting the project clears it.
+(`LOGIN_THROTTLING_MAX_ATTEMPTS`, `LOGIN_THROTTLING_INTERVAL` in `suitecrm/.env`); the count is kept in its
+`cache.rate_limiter` pool, in memory and in files, so it outlives a restart and ends when the 30 minutes pass.
 
 ## Rules
 

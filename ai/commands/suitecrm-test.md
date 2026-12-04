@@ -60,7 +60,8 @@ the run kept, and what it means (a defect of the site, a scenario to fix, or a r
 SuiteCRM answers a case of another security group with "You are not authorized to view this page.", whose console
 lines for that case the pack's refusal step lets through). The report counts the console lines the pack allows (the
 legacy YUI bundle's unload notices, the log-out error, resize errors on a route change, webship-js#700). Five failed
-logins of a user name from one address in 30 minutes make SuiteCRM refuse that login: restart the project to clear it. A suite never creates an account, never writes a password into a feature file, never turns
+logins of a user name from one address in 30 minutes make SuiteCRM refuse that login until the 30 minutes pass (a restart does not clear it), so more than 5 runs in 30
+minutes trip the suite's one failed login. A suite never creates an account, never writes a password into a feature file, never turns
 JavaScript errors off, and never writes a platform name into a step phrase. For writing or fixing scenarios, use the
 `suitecrm-scenarios` skill or hand over to the `suitecrm-tester` agent; for changing the site, to
 `suitecrm-site-builder`.

@@ -1,0 +1,39 @@
+# SuiteCRM — core/config/plugin.suitecrm.settings.yml
+#
+# The SuiteCRM site the dashboard works the cases of, through SuiteCRM's own REST API (V8), with an OAuth2 client
+# (client credentials) assigned to a person: a token of that client acts with the person's full rights, so deleting the
+# client is how to cut access. `cmd-tools-suitecrm-cli.sh <site> --connect <user name>` fills this in for a site this
+# workspace builds, and `--disconnect <user name>` deletes the client. For a site outside the workspace, write the
+# address, and the id and secret of a client (client credentials) the person made there. Never printed.
+# The site of this workspace, as <folder>/<project> (dev/crm), when it is one; empty for a site outside the workspace.
+site: ""
+# The site's address (https://<name>.ddev.site), without a trailing slash.
+url: CHANGE_ME
+# The person the client acts for: a user name of the site ("me" in the tracker, and "mine").
+username: ""
+# The OAuth2 client's id.
+client_id: CHANGE_ME
+# The OAuth2 client's secret: it gets the client its tokens. Never printed.
+client_secret: CHANGE_ME
+# The cases as work items (the tracker family). See @webship.co/workspace-tracker for every key.
+# Writes to SuiteCRM: updates, statuses, assignees, new cases. Off by default.
+allow_writes: false
+# Author sessions at once.
+max_agents: 1
+# The account a workspace project works against when it remembers none: its name (Webship Customer). A filter only:
+# the person's security groups still decide which of its cases the client sees.
+default_scope: ""
+# The accounts (their names) the list may be switched to; empty is any account the person may see.
+scopes: []
+# branch: a new branch in the project; worktree: a git worktree outside the workspace folders.
+work_in: branch
+# required: Claude Code's sandbox for the author session, and no session without it; off: a person's choice.
+sandbox: required
+# Domains the sandbox allows (the project's package registries).
+network_domains: []
+# WebFetch and WebSearch in the author session.
+allow_web: false
+# The updates a snapshot keeps: SuiteCRM's API gives no case updates, so a snapshot has none; kept for the tracker family.
+comments_from: members
+# A case from outside (made by a contact through the portal or an email, without a user of the CRM behind it): analyze (work it only after a confirmation that names its author) or refuse.
+outsider_items: analyze

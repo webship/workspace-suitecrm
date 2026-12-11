@@ -105,6 +105,14 @@ function suitecrm_is_project() {
   return 1 ;
 }
 
+# The paths a backup of a SuiteCRM site leaves out (webship/workspace#1041, Webship Workspace 1.0.69 or newer): the RSA
+# key pair its REST API (V8) signs its tokens with, made per site. The core asks this of the projects
+# suitecrm_is_project claims, relative to the project's folder, and a Restore names them: make new ones then (README).
+# An older core never asks, and its backups hold the keys as before.
+function suitecrm_backup_excludes() {
+  printf '%s\n' "${SUITECRM_CODE}/public/legacy/Api/V8/OAuth2/private.key" "${SUITECRM_CODE}/public/legacy/Api/V8/OAuth2/public.key" ;
+}
+
 # Go to the project a tool was asked about, or say why not.
 function suitecrm_enter_project() {
   local project_path="${WORKSPACE_ROOT}/${doc_name}/${PROJECT_NAME}";

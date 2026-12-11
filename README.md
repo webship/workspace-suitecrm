@@ -87,17 +87,19 @@ SuiteCRM's REST API signs its tokens with an RSA key pair in `suitecrm/public/le
 by their owner (the web user) only (0600). They are never committed: the plugin carries no key, and an upgrade keeps the
 site's own.
 
-The row's Backup archives the whole project folder, owner-only: the keys go into it, next to SuiteCRM's configuration,
-which already holds the database password and its OAuth2 encryption key. **A backup of a SuiteCRM site is not for
-sharing.** To give a site new keys (after a backup was handed on, say), make them again in its web container,
-from the project's folder:
+The row's Backup archives the project folder, owner-only. With Webship Workspace 1.0.69 or newer it leaves the two keys
+out (`suitecrm_backup_excludes`, the core's hook for paths a backup leaves out,
+[webship/workspace#1041](https://github.com/webship/workspace/issues/1041)), and a Restore of such a backup says the keys
+are not in it: make new ones as below. An older core archives the keys too. Either way the archive holds SuiteCRM's
+configuration, with the database password and its OAuth2 encryption key: **a backup of a SuiteCRM site is not for
+sharing.** To give a site new keys (after a Restore, or after a backup was handed on), make them again in its web
+container, from the project's folder:
 
 ```bash
 ddev exec 'cd suitecrm/public/legacy/Api/V8/OAuth2 && umask 077 && openssl genrsa -out private.key 2048 && openssl rsa -in private.key -pubout -out public.key && chmod 600 private.key public.key'
 ```
 
-The tokens given before stop working, and the clients get new ones by themselves. A way for a plugin to name the paths a
-backup leaves out is asked for in the core: [webship/workspace#1041](https://github.com/webship/workspace/issues/1041).
+The tokens given before stop working, and the clients get new ones by themselves.
 
 ### On Docker Compose, Podman and Kubernetes
 

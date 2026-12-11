@@ -377,3 +377,10 @@ test('--tidy refuses a site this workspace did not build, an address outside it 
   assert.doesNotMatch(ok.out, /--tidy works only/, 'a site of this workspace goes on');
   assert.ok(fs.existsSync(path.join(dir, 'entered')), 'to the site');
 });
+
+test('a backup leaves the OAuth2 keys of the site\'s API out (webship/workspace#1041): the two paths, inside the project', () => {
+  const out = bash('suitecrm_backup_excludes', folder());
+  assert.strictEqual(out.status, 0);
+  assert.deepStrictEqual(out.out.trim().split('\n'), ['suitecrm/public/legacy/Api/V8/OAuth2/private.key', 'suitecrm/public/legacy/Api/V8/OAuth2/public.key']);
+  for (const p of out.out.trim().split('\n')) assert.ok(!p.startsWith('/') && !p.split('/').includes('..'), p);
+});

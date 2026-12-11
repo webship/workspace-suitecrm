@@ -1,0 +1,16 @@
+[
+  "--install --add-users --sample-content` from a sites folder (dev, test, sandboxes, demos):",
+  ", or a client with client credentials you made on the site)",
+  ", or the address of a SuiteCRM site and its client)",
+  ".ddev.site, or with `--runtime docker`, `podman` or `kubernetes` at the address the runtime gives it.",
+  "` deletes it.",
+  "` points the dashboard's SuiteCRM at the site for that person: SuiteCRM makes the person's OAuth2 client (client credentials, acting with the person's full rights), its id and secret in the plugin's settings, never shown; `--disconnect",
+  "` sets up webship-js with the SuiteCRM step pack; `--run` runs the suite.",
+  "`--connect",
+  "`bash cmd-suitecrm-project.sh",
+  "`bash cmd-tools-suitecrm-cli.sh",
+  "`bash cmd-tools-testing.sh",
+  "on DDEV at https://",
+  "SuiteCRM",
+  "SUITECRM"
+]

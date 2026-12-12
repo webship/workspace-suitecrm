@@ -291,6 +291,10 @@ pages, and why.
 | Prompt | `suitecrm-build-and-test` | Build a site and prove it with its first feature |
 | Prompt | `suitecrm-case-to-branch` | Work a case on a branch |
 
+## Sponsor
+
+Webship-js, its step packs, Webship Workspace and its plugins are free and open source. If they help your team, please [sponsor Webship](https://webship.co/sponsor). Sponsorship keeps them working with every new release of the platforms they test.
+
 ## License
 
 ISC (see `LICENSE`). SuiteCRM itself is AGPL-3.0: the plugin fetches SuiteCRM's own release and carries none of its

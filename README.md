@@ -1,5 +1,9 @@
 # @webship.co/workspace-suitecrm
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship.co/workspace-suitecrm) · [GitHub](https://github.com/webship/workspace-suitecrm) · [Issues](https://github.com/webship/workspace-suitecrm/issues) · [Releases](https://github.com/webship/workspace-suitecrm/releases) · [Docs](https://webship.co/docs/webship-workspace/1.0.x/plugins/suitecrm) · [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x)
+<!-- links:end -->
+
 SuiteCRM, the open-source CRM, for the [Webship Workspace](https://github.com/webship/workspace), a container-based
 workspace (DDEV by default). The plugin brings:
 
@@ -29,6 +33,8 @@ bash core/scripts/plugins.sh --activate suitecrm --with-needs
 bash core/scripts/plugins.sh --install suitecrm --with-needs
 bash core/scripts/plugins.sh --configure suitecrm
 ```
+
+Or the same steps with the core's command line, from the workspace: `webship-workspace plugin require suitecrm --with-needs`, then `plugin activate`, `plugin install` (and `plugin configure`) with the same name.
 
 ## What it needs
 
@@ -294,6 +300,19 @@ pages, and why.
 ## Sponsor
 
 Webship-js, its step packs, Webship Workspace and its plugins are free and open source. If they help your team, please [sponsor Webship](https://webship.co/sponsor). Sponsorship keeps them working with every new release of the platforms they test.
+
+## Users and roles
+
+The accounts the plugin makes on a site, the ones a scenario signs in as, each with a real role of SuiteCRM (the build makes them with its own tools).
+
+| User | Role in SuiteCRM | What they can do |
+| --- | --- | --- |
+| `owner` | Admin user | Everything |
+| `developer` | Regular user, custom role Case agent (Security Group Support) | Works Support cases |
+| `sales` | Regular user, custom role Case agent (Security Group Sales) | Works Sales records |
+| `viewer` | Regular user, custom read-only role | Reads cases |
+
+Roles as SuiteCRM documents them: https://docs.suitecrm.com/admin/administration-panel/users/
 
 ## License
 

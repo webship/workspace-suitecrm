@@ -93,7 +93,8 @@ test('the release is pinned: its archive checked against the pinned sha256 befor
   assert.match(FUN, /^readonly SUITECRM_COMMIT='6c7ce002a8f9b594eb80021d273af0aee72af54a';$/m, 'the tag commit the release was made from');
   assert.match(FUN, /^readonly SUITECRM_ARCHIVE_URL="https:\/\/github\.com\/salesagility\/SuiteCRM-Core\/releases\/download\/v\$\{SUITECRM_RELEASE\}\/SuiteCRM-\$\{SUITECRM_RELEASE\}\.zip";$/m);
   const fetch = fn('suitecrm_fetch');
-  assert.match(fetch, /for i in 1 2 3 4 5 ; do/, 'with retries');
+  assert.match(fetch, /--retry 4 --retry-delay 5 --retry-all-errors/, 'curl tries again itself');
+  assert.doesNotMatch(fetch, /\bsleep\b/, 'no sleep loop');
   assert.match(fetch, /--speed-limit 1000 --speed-time 60/, 'a stalled download is given up and tried again');
   assert.ok(fetch.indexOf('sha256sum') > 0 && fetch.indexOf('sha256sum') < fetch.indexOf('zipfile.ZipFile'), 'the checksum before the unpacking');
   assert.match(fetch, /if \[ "\$\(sha256sum "\$\{zip\}" \| cut -d' ' -f1\)" != "\$\{SUITECRM_SHA256\}" \] ; then\n\s+rm -f "\$\{zip\}" ;/, 'another archive is removed, nothing unpacked');

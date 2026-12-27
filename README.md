@@ -78,6 +78,12 @@ A project of the same name is deleted first, with its database and its files. Th
 `workspace-suitecrm/env` of the project, and SuiteCRM keeps its configuration in `suitecrm/public/legacy/config.php`
 and `suitecrm/.env.local`; none of them is ever printed.
 
+`ddev config`, `ddev start` and `ddev restart` run one at a time on the machine: the builder and its tool hold the
+lock the dashboard and the core's ddev wrapper hold (`.ddev-router.lock` in the workspace folder; `WORKSPACE_DDEV_LOCK`
+names another file), so two builds never recreate DDEV's router at once. The builder waits for the site by asking it
+again, not by sleeping. Two optional keys in `core/config/plugin.suitecrm.settings.yml` set how long: `wait` (the
+seconds it waits for the site to answer, 300 by default) and `lock_wait` (the seconds it waits for the lock, 1800).
+
 The security groups, roles, users and cases are made by the plugin's site script (`workspace-suitecrm/suitecrm-site.php`),
 which boots SuiteCRM's own legacy application in the web container and uses its beans, its ACL roles and its security
 groups: the passwords come on the script's input, never on a command line. It sets a password only when it differs.

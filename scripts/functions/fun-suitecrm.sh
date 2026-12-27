@@ -145,18 +145,19 @@ function suitecrm_free_memory() {
   awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null ;
 }
 
-# SuiteCRM's release archive (with retries; a download that stalls is given up and tried again), checked against the
-# sha256 this plugin pins before anything is unpacked, then unpacked into the project's suitecrm/ (a site's own files
-# stay, for --upgrade: its configuration, its .env.local, its uploads, its custom code and its OAuth2 keys). The archive
-# is removed once unpacked.
+# SuiteCRM's release archive (curl itself tries again when a download fails or stalls), checked against the sha256
+# this plugin pins before anything is unpacked, then unpacked into the project's suitecrm/ (a site's own files stay,
+# for --upgrade: its configuration, its .env.local, its uploads, its custom code and its OAuth2 keys). The archive is
+# removed once unpacked.
 function suitecrm_fetch() {
-  local project_path="$1" zip="$1/SuiteCRM-${SUITECRM_RELEASE}.zip" i ;
+  local project_path="$1" zip="$1/SuiteCRM-${SUITECRM_RELEASE}.zip" ;
   echo "Fetching SuiteCRM ${SUITECRM_RELEASE} (its release archive, checked against sha256 ${SUITECRM_SHA256:0:12}…)." ;
-  for i in 1 2 3 4 5 ; do
-    curl -sfL --connect-timeout 30 --speed-limit 1000 --speed-time 60 -o "${zip}" "${SUITECRM_ARCHIVE_URL}" < /dev/null && break ;
-    [ "${i}" = 5 ] && { rm -f "${zip}" ; echo "SuiteCRM's release archive could not be fetched from ${SUITECRM_ARCHIVE_URL}." ; return 1 ; } ;
-    sleep 5 ;
-  done
+  if ! curl -sfL --connect-timeout 30 --speed-limit 1000 --speed-time 60 --retry 4 --retry-delay 5 --retry-all-errors \
+    -o "${zip}" "${SUITECRM_ARCHIVE_URL}" < /dev/null ; then
+    rm -f "${zip}" ;
+    echo "SuiteCRM's release archive could not be fetched from ${SUITECRM_ARCHIVE_URL}." ;
+    return 1 ;
+  fi
   if [ "$(sha256sum "${zip}" | cut -d' ' -f1)" != "${SUITECRM_SHA256}" ] ; then
     rm -f "${zip}" ;
     echo "SuiteCRM's release archive is not the one this plugin pins (sha256 ${SUITECRM_SHA256}): nothing was unpacked." ;
@@ -259,15 +260,18 @@ function suitecrm_probe() {
   ddev exec "curl -s -o /dev/null -m 20 -H 'Host: ${host}' -H 'X-Forwarded-Proto: ${scheme}' -w '%{http_code}' http://127.0.0.1/" < /dev/null 2>/dev/null | tr -d '\r' | tail -1 ;
 }
 
-# Wait until the site answers, in the project's folder: up to five minutes.
+# Wait until the site answers, in the project's folder: curl asks the front page again (under the site's own host name
+# and scheme) every three seconds until it answers, for up to plugin_suitecrm_wait seconds
+# (core/config/plugin.suitecrm.settings.yml, 300 by default).
 function suitecrm_wait() {
-  local attempt code="" ;
-  for attempt in $(seq 1 100) ; do
-    code="$(suitecrm_probe)" ;
-    { [ "${code}" = '200' ] || [ "${code}" = '302' ] ; } && return 0 ;
-    sleep 3 ;
-  done
-  echo "SuiteCRM did not answer (its front page: ${code:-none}); the end of the web server's log:" ;
+  local limit="${plugin_suitecrm_wait:-300}" url host scheme code="" ;
+  [[ "${limit}" =~ ^[1-9][0-9]*$ ]] || limit=300 ;
+  url="$(suitecrm_url)" ;
+  scheme="${url%%://*}" ;
+  host="$(echo "${url}" | sed -e 's|^[a-z]*://||' -e 's|[:/].*$||')" ;
+  ddev exec "curl -fsS -o /dev/null --retry ${limit} --retry-delay 3 --retry-all-errors --retry-max-time ${limit} -m 20 -H 'Host: ${host}' -H 'X-Forwarded-Proto: ${scheme}' http://127.0.0.1/" < /dev/null > /dev/null 2>&1 && return 0 ;
+  code="$(suitecrm_probe)" ;
+  echo "SuiteCRM did not answer within ${limit} s (its front page: ${code:-none}); the end of the web server's log:" ;
   ddev logs --tail 40 < /dev/null 2>/dev/null ;
   return 1 ;
 }
@@ -420,18 +424,18 @@ function suitecrm_build() {
   cd ${WORKSPACE_ROOT}/${doc_name} || exit 1 ;
 
   # A project of the same name goes first, with its containers and its volumes (SuiteCRM's database).
-  drop_database ;
+  suitecrm_ddev_locked drop_database ;
   rm -rf "${PROJECT_NAME:?}" ;
   mkdir -p "${PROJECT_NAME}" ;
   cd "${project_path}" || exit 1 ;
 
   suitecrm_fetch "${project_path}" || exit 1 ;
   if [ "${runtime}" = 'ddev' ] ; then
-    ddev config --project-type=php --docroot=${SUITECRM_CODE}/public --php-version=${SUITECRM_PHP} --webserver-type=apache-fpm \
+    suitecrm_ddev_locked ddev config --project-type=php --docroot=${SUITECRM_CODE}/public --php-version=${SUITECRM_PHP} --webserver-type=apache-fpm \
       --project-name=${PROJECT_NAME} --database=${SUITECRM_DATABASE} --nodejs-version=$(ddev_nodejs_version) < /dev/null || exit 1 ;
   else
     # The runtime's own project: Docker Compose, Podman or Kubernetes, through the runtime layer: its php stack.
-    ddev config --project-type=php --docroot=${SUITECRM_CODE}/public --php-version=${SUITECRM_PHP} --project-name=${PROJECT_NAME} \
+    suitecrm_ddev_locked ddev config --project-type=php --docroot=${SUITECRM_CODE}/public --php-version=${SUITECRM_PHP} --project-name=${PROJECT_NAME} \
       --database=${SUITECRM_DATABASE} --auto < /dev/null || exit 1 ;
   fi
   suitecrm_write_config "${project_path}" "${runtime}" || exit 1 ;
@@ -439,7 +443,7 @@ function suitecrm_build() {
   suitecrm_write_env "${project_path}" "${base_url}" || exit 1 ;
 
   echo "Starting the project: PHP ${SUITECRM_PHP} and $(echo "${SUITECRM_DATABASE}" | sed 's/^mariadb:/MariaDB /')." ;
-  ddev_up start -y < /dev/null || exit 1 ;
+  suitecrm_ddev_locked ddev_up start -y < /dev/null || exit 1 ;
   suitecrm_wait || exit 1 ;
 
   if [ "${INSTALL}" == 'yes' ] ; then
@@ -482,7 +486,7 @@ function add_suitecrm_users() {
     echo " ---------------------------------------------------------------- ";
     echo "      User name: ${!user_name}";
     echo "      User mail: ${!user_mail}";
-    echo "  User password: ${!user_password}";
+    echo "  User password: the default accounts' one, set in set_suitecrm_users (scripts/functions/fun-suitecrm.sh)";
     echo "      User role: ${!user_role}";
     echo " ================================================================= ";
   done
@@ -598,7 +602,7 @@ function suitecrm_cli_tool() {
   fi
   suitecrm_enter_project || exit 1 ;
 
-  [ "$(suitecrm_probe)" = '200' ] || ddev start -y < /dev/null > /dev/null || exit 1 ;
+  [ "$(suitecrm_probe)" = '200' ] || suitecrm_ddev_locked ddev start -y < /dev/null > /dev/null || exit 1 ;
   suitecrm_wait > /dev/null || { echo "SuiteCRM of ${PROJECT_NAME} does not answer; start it again (ddev restart in ${doc_name}/${PROJECT_NAME})." ; exit 1 ; } ;
 
   set_suitecrm_users ;
@@ -769,4 +773,30 @@ PYEOF
   else
     echo "  the default accounts, the sample content and the managing user's API client are on the site (${users[*]})" ;
   fi
+}
+
+# One ddev config, start, restart or delete at a time on this machine: each one can recreate DDEV's shared router,
+# and two at once can leave it removed, taking every *.ddev.site address down. The lock is the one the dashboard and
+# the core's ddev wrapper hold (WORKSPACE_DDEV_LOCK names another file); a caller that holds it already says so with
+# DDEV_ROUTER_LOCK_HELD, and then it is not taken again. The wait for it is plugin_suitecrm_lock_wait seconds
+# (core/config/plugin.suitecrm.settings.yml, 1800 by default). With no flock on the machine the command runs as before.
+function suitecrm_ddev_locked() {
+  local lock="${WORKSPACE_DDEV_LOCK:-${WORKSPACE_ROOT}/.ddev-router.lock}" wait="${plugin_suitecrm_lock_wait:-1800}" fd rc ;
+  [[ "${wait}" =~ ^[0-9]+$ ]] || wait=1800 ;
+  if [ -n "${DDEV_ROUTER_LOCK_HELD:-}" ] || ! command -v flock > /dev/null 2>&1 || ! { exec {fd}>> "${lock}" ; } 2> /dev/null ; then
+    "$@" ;
+    return $? ;
+  fi
+  if ! flock -x -n "${fd}" ; then
+    echo "Waiting for another ddev config or start on this machine to finish (${lock})." ;
+    if ! flock -x -w "${wait}" "${fd}" ; then
+      exec {fd}>&- ;
+      echo "The ddev lock ${lock} was not free after ${wait} s." ;
+      return 1 ;
+    fi
+  fi
+  ( exec {fd}>&- ; export DDEV_ROUTER_LOCK_HELD=1 ; "$@" ) ;
+  rc=$? ;
+  exec {fd}>&- ;
+  return ${rc} ;
 }
